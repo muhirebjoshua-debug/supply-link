@@ -1,0 +1,111 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+@import url("https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800,900&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --brand-primary: #c8553d;
+    --brand-primary-hover: #a64530;
+    --brand-secondary: #2a4740;
+    --brand-secondary-hover: #1d322c;
+    --bg-main: #fafaf7;
+    --bg-subtle: #f3f4f1;
+    --surface: #ffffff;
+    --text-primary: #121212;
+    --text-secondary: #5c6661;
+    --border-subtle: #e5e7e3;
+    --border-strong: #cfd3ce;
+}
+
+@layer base {
+    :root {
+        --background: 60 14% 97%;
+        --foreground: 0 0% 7%;
+        --card: 0 0% 100%;
+        --card-foreground: 0 0% 7%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 0 0% 7%;
+        --primary: 11 58% 51%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 90 5% 95%;
+        --secondary-foreground: 160 25% 21%;
+        --muted: 90 5% 95%;
+        --muted-foreground: 150 4% 38%;
+        --accent: 90 5% 95%;
+        --accent-foreground: 160 25% 21%;
+        --destructive: 0 84% 60%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 90 6% 90%;
+        --input: 90 6% 90%;
+        --ring: 160 25% 21%;
+        --chart-1: 11 58% 51%;
+        --chart-2: 160 25% 21%;
+        --chart-3: 38 92% 50%;
+        --chart-4: 142 71% 45%;
+        --chart-5: 43 74% 49%;
+        --radius: 0.625rem;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    html,
+    body {
+        @apply bg-background text-foreground;
+        font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+        font-feature-settings: "ss01", "cv11";
+    }
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    .font-display {
+        font-family:
+            "Cabinet Grotesk", "Manrope", ui-sans-serif, system-ui, sans-serif;
+        letter-spacing: -0.02em;
+    }
+}
+
+@layer components {
+    .container-app {
+        @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+    }
+    .btn-primary {
+        @apply inline-flex items-center justify-center gap-2 bg-[#C8553D] hover:bg-[#A64530] active:scale-95 text-white font-semibold px-5 py-2.5 rounded-lg transition-all;
+    }
+    .btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 bg-[#2A4740] hover:bg-[#1D322C] active:scale-95 text-white font-semibold px-5 py-2.5 rounded-lg transition-all;
+    }
+    .btn-ghost {
+        @apply inline-flex items-center justify-center gap-2 border border-[#CFD3CE] hover:bg-[#F3F4F1] text-[#121212] font-medium px-4 py-2 rounded-lg transition-all;
+    }
+    .overline {
+        @apply text-xs tracking-[0.2em] uppercase font-bold text-[#5C6661];
+    }
+    .admin-card {
+        @apply bg-white border border-[#E5E7E3] rounded-lg p-6;
+    }
+}
+
+@layer base {
+    [data-debug-wrapper="true"] {
+        display: contents !important;
+    }
+}
+
+/* subtle noise texture for hero */
+.hero-noise::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.15'/></svg>");
+    opacity: 0.25;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+}

@@ -1,0 +1,114 @@
+{
+  "project_name": "SupplyLink",
+  "domain": "B2B Marketplace (East Africa / Rwanda)",
+  "theme": "light",
+  "archetype": "1_organic_and_earthy",
+  "target_audience": "Rwandan/East African business owners (buyers) and local suppliers, along with platform administrators.",
+  "design_system": {
+    "colors": {
+      "brand_primary": "#C8553D",
+      "brand_primary_hover": "#A64530",
+      "brand_secondary": "#2A4740",
+      "brand_secondary_hover": "#1D322C",
+      "background_main": "#FAFAFA",
+      "background_subtle": "#F3F4F1",
+      "surface_white": "#FFFFFF",
+      "text_primary": "#121212",
+      "text_secondary": "#5C6661",
+      "border_subtle": "#E5E7E3",
+      "border_strong": "#CFD3CE",
+      "status_success": "#22C55E",
+      "status_warning": "#F59E0B",
+      "status_danger": "#EF4444"
+    },
+    "typography": {
+      "heading_font": "Cabinet Grotesk, sans-serif",
+      "body_font": "Manrope, sans-serif",
+      "scales": {
+        "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter leading-none font-black",
+        "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-tight font-bold",
+        "h3": "text-xl sm:text-2xl tracking-tight font-bold",
+        "h4": "text-lg sm:text-xl font-semibold",
+        "body_large": "text-lg leading-relaxed",
+        "body_default": "text-base leading-relaxed",
+        "body_small": "text-sm leading-normal",
+        "overline": "text-xs tracking-[0.2em] uppercase font-bold text-[#5C6661]"
+      }
+    },
+    "spacing_and_layout": {
+      "marketing_spacing": "p-12 md:p-20 lg:p-24",
+      "dashboard_spacing": "p-4 md:p-6 lg:p-8",
+      "container_max_width": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+      "grid_patterns": {
+        "marketing_bento": "grid grid-cols-1 md:grid-cols-8 lg:grid-cols-12 gap-8 lg:gap-12",
+        "admin_control_room": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"
+      }
+    },
+    "surfaces_and_borders": {
+      "marketing_cards": "bg-white border border-[#E5E7E3] rounded-xl p-8 hover:-translate-y-1 transition-transform duration-300",
+      "admin_cards": "bg-white border border-[#E5E7E3] rounded-lg p-6 shadow-sm",
+      "glassmorphism": "backdrop-blur-xl bg-white/70 border-b border-black/5",
+      "radius": "rounded-lg"
+    },
+    "motion": {
+      "hover_default": "transition-all duration-200 ease-in-out",
+      "reveal_animation": "animate-in fade-in slide-in-from-bottom-4 duration-500",
+      "marquee": "react-fast-marquee (for partner/supplier logos at 30s speed)"
+    }
+  },
+  "media_and_images": {
+    "hero_fallback": {
+      "url": "https://images.pexels.com/photos/6407553/pexels-photo-6407553.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Open delivery van filled with boxes. Use this as the hero background with a bg-black/40 overlay to ensure text contrast for the 'Smart Supply. Better Prices. Faster Delivery.' tagline."
+    },
+    "category_agriculture": {
+      "url": "https://images.pexels.com/photos/36874145/pexels-photo-36874145.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Top-down view of a truckload of cabbages being loaded by workers."
+    },
+    "category_building_materials": {
+      "url": "https://images.pexels.com/photos/36003981/pexels-photo-36003981.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Stacked concrete slabs secured with straps at an outdoor construction site."
+    },
+    "business_owner_buyer": {
+      "url": "https://images.pexels.com/photos/8475194/pexels-photo-8475194.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Man in apron making a business call outside a store."
+    },
+    "logistics_delivery_moto": {
+      "url": "https://images.unsplash.com/photo-1775493128089-5f112126c825?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTZ8MHwxfHNlYXJjaHwzfHxsb2dpc3RpY3MlMjBkZWxpdmVyeSUyMGNhcmdvfGVufDB8fHx8MTc3Njk2MDg4N3ww&ixlib=rb-4.1.0&q=85",
+      "description": "Motorcycle with yellow crate (representing local East African boda-boda delivery context)."
+    }
+  },
+  "component_instructions": {
+    "libraries_to_install": [
+      "lucide-react",
+      "react-fast-marquee",
+      "framer-motion",
+      "clsx",
+      "tailwind-merge"
+    ],
+    "icons": {
+      "library": "lucide-react",
+      "usage": "Use stroke-width 1.5 for a premium, clean look."
+    },
+    "shadcn_overrides": {
+      "cards": "Avoid default drop shadows. Use flat borders (border-[#E5E7E3]) with subtle rounded-lg for admin instead of heavily shadowed cards.",
+      "tables": "Override Table components to have tighter padding (p-3) for dense admin data.",
+      "buttons": "Primary buttons must use brand_primary (#C8553D) with white text. Apply a subtle scale-down on active state (active:scale-95).",
+      "inputs": "Use subtle background (#F3F4F1) for inputs with focus-visible:ring-brand_secondary."
+    },
+    "forms_and_interactions": {
+      "general": "Use purely Shadcn UI Form, Input, Select. Never use native raw inputs.",
+      "multi_currency": "Include a multi-currency switcher (RWF, USD, EUR) in the header using a Select/Dropdown Menu. Default to RWF.",
+      "language_switcher": "Include a language toggle (EN, RW, FR).",
+      "payments": "Highlight MoMo & Airtel Money appropriately with their signature brand colors (Yellow/Red) in the payment selection step."
+    },
+    "testing": [
+      "CRITICAL: All interactive elements (buttons, links, selects, form inputs, dialog triggers) MUST have data-testid attributes (e.g., data-testid='checkout-button', data-testid='login-submit')."
+    ]
+  },
+  "page_specific_guidance": {
+    "marketplace_landing": "Warm, engaging, conversion-focused. Use large padding, overlapping elements, and earthy tones. The hero section must feature the fallback image overlaid with dark/warm gradient (bg-black/50) to make text readable. Use 'react-fast-marquee' for supplier logos. Emphasize physical trust.",
+    "admin_dashboard": "Strict, dense, functional 'Control Room'. Use #F3F4F1 as the main app background and #FFFFFF for content cards. Minimal animation. Side navigation with clear active states indicating current route.",
+    "buyer_supplier_dashboard": "Similar to admin dashboard but more scoped. Focus on order statuses (pending, confirmed, in_delivery, delivered) using distinct pill colors."
+  }
+}

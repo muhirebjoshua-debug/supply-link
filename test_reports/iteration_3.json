@@ -1,0 +1,65 @@
+{
+  "summary": "Tested the 3 new security enhancements in iteration 3: (1) brute-force lockout on /api/auth/login, (2) password reset flow (/auth/forgot-password + /auth/reset-password), and (3) POST /api/messages recipient/content/self-messaging validation. Added 14 new pytest cases in test_security_enhancements.py. All 14 new + 58 pre-existing regression tests pass = 72/72 green.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "/api/auth/login brute-force",
+        "issue": "After 5 failed attempts, `_record_failed` sets locked_until AND resets count to 0. Consequence: the 5th wrong request still returns 401 (not 429); only the 6th+ requests return 429 while locked. Matches spec ('5 failed attempts per {ip}:{email} triggers 15-min lockout \u2192 429 on 6th'), but worth documenting so frontend doesn't show confusing '401 Invalid' on the attempt that actually triggered the lockout. Consider returning 429 on the 5th attempt itself, or at least including `X-Lockout-Triggered` header.",
+        "priority": "LOW"
+      },
+      {
+        "endpoint": "/api/auth/forgot-password",
+        "issue": "Timing side-channel: the real-email branch does an additional DB insert + logger.info, non-existent email returns almost instantly. An attacker could still enumerate by timing. Mitigation: insert a dummy record / uniform sleep for the non-existent branch. Low severity, documented for completeness.",
+        "priority": "LOW"
+      },
+      {
+        "endpoint": "/api/auth/reset-password",
+        "issue": "No revocation of existing sessions/JWTs after password reset. A stolen/active access or refresh token remains valid up to its exp. Recommend incrementing a user-level token version on password reset and validating it in decode_token, or expiring all refresh tokens for that user.",
+        "priority": "MEDIUM"
+      },
+      {
+        "endpoint": "/api/auth/reset-password",
+        "issue": "Reset tokens are transmitted/persisted in plaintext in MongoDB. Recommend storing only a SHA-256 hash of the token (compare via hash on submission) so a DB read alone cannot take over accounts. TTL index is good.",
+        "priority": "MEDIUM"
+      }
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_security_enhancements.py",
+    "/app/backend/tests/test_enhancements.py",
+    "/app/backend/tests/test_supplylink_api.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/pytest/security_enhancements.xml"
+  ],
+  "action_items": [
+    "(Optional, MEDIUM) Invalidate existing JWT sessions after successful password reset (e.g., bump a per-user token_version claim).",
+    "(Optional, MEDIUM) Store hashed reset tokens in password_reset_tokens instead of the raw token.",
+    "(Optional, LOW) Make /auth/forgot-password timing-constant between existing vs non-existing email branches.",
+    "(Optional, LOW) Return 429 (or a distinct header) on the exact attempt that triggers lockout so clients can surface the correct message immediately.",
+    "Refactor: server.py is ~946 lines \u2014 split into routers/{auth,products,orders,payments,deliveries,messages,uploads,ai,admin}.py for maintainability."
+  ],
+  "critical_code_review_comments": [
+    "Brute-force logic is correctly scoped per {ip}:{email}; successful login clears the counter via _clear_failed. Verified by scoping test (email A locked, email B on same IP still logs in).",
+    "Lockout uses MongoDB login_attempts collection keyed by identifier but there is NO TTL index on locked_until/last_at in server.py startup, so the collection grows unboundedly for every unique {ip}:{email} brute-force target. Consider a TTL on last_at.",
+    "`_check_lockout` parses locked_until with datetime.fromisoformat on every login \u2014 acceptable. However, if `locked_until` is missing it silently returns (good for upsert docs that were created then had count reset).",
+    "forgot_password lowercases email (good) but reset_password does NOT normalize anything \u2014 not an issue because token lookup is by token string, but worth noting for consistency.",
+    "password_reset_tokens has TTL index on expires_at per spec \u2014 not verified via create_index call in server.py startup (only the collections list provided in review_request mentions it). If this wasn't created elsewhere, expired tokens will accumulate. Recommend ensuring `await db.password_reset_tokens.create_index('expires_at', expireAfterSeconds=0)` on startup.",
+    "/messages POST now correctly validates (a) empty/whitespace content \u2192 400, (b) self-messaging \u2192 400, (c) unknown recipient_id \u2192 404 \u2014 all verified.",
+    "server.py is 946 lines (exceeds the 700-line split threshold from the code-review guidelines)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_security_enhancements.py (new, 14 tests)"
+  ],
+  "success_rate": {
+    "backend": "100% (72/72 total \u2014 14/14 new security + 14/14 prior enhancements + 44/44 original regression)",
+    "frontend": "not tested (backend-only request)"
+  },
+  "test_credentials": "Admin admin@supplylink.rw/Admin@123; Supplier akagera@supplylink.rw/Supplier@123; Buyer buyer@supplylink.rw/Buyer@123. Brute-force tests register throwaway TEST_bf_<hex>@example.com users. Reset-password tests register TEST_rst_<hex>@example.com users.",
+  "seed_data_creation": "Each run registers ~5 throwaway buyer accounts (TEST_bf*, TEST_rst*, TEST_scope*) and triggers ~3 password reset tokens. Cleanup: after the run I ran a one-shot script to db.login_attempts.deleteMany({}), db.users.deleteMany({email:/^test_/i}), db.password_reset_tokens.deleteMany({}). Removed 7 login_attempts, 22 test users, 11 reset tokens. Safe to rerun.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Full suite green: `pytest /app/backend/tests/ -v` => 72/72 pass in ~75s. New file is /app/backend/tests/test_security_enhancements.py with 14 tests covering brute-force lockout (3), forgot-password (3), reset-password (3), and /messages validation (5). Tests register fresh TEST_* users per run to avoid polluting seed accounts AND to avoid cross-run lockout interference. Password-reset tests extract the token from /var/log/supervisor/backend.err.log (server logs with secrets.token_urlsafe(32)); if log rotation happens between forgot-password and tail, test will skip rather than fail. After running brute-force tests, main agent may want to clear db.login_attempts to avoid locking seed accounts \u2014 I have already done this. If iterating further, consider the action items listed (session revocation, hashed reset tokens, TTL on login_attempts).",
+  "rca of the issue": "No new bugs found. All 3 enhancements behave exactly per spec: (1) 5 consecutive wrong passwords return 401, 6th returns 429 with 'Too many failed attempts. Try again in N minute(s)' and includes minutes remaining; successful login clears the counter; lockout is correctly scoped per {ip}:{email} so locking email A does not affect email B from the same IP. (2) /auth/forgot-password returns 200 identically for existing and non-existent emails; token is only logged for real users (verified by scanning backend.err.log); tokens are single-use (second use \u2192 400 'Invalid or used token'); invalid tokens \u2192 400; user can log in with new password after reset. (3) POST /api/messages returns 404 for unknown recipient_id, 400 for empty content, 400 for whitespace-only content, 400 for self-messaging, and 200 on valid message to supplier."
+}

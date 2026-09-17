@@ -1,0 +1,50 @@
+{
+  "summary": "Tested the 3 new enhancements: (1) object-storage-backed /api/upload + /api/files/{path}, (2) payment ownership checks on /api/payments/{pid}/confirm, /api/payments/{pid}/retry, /api/payments/order/{oid}, and (3) WebSocket /api/ws/messages real-time broadcast. Also re-ran full regression. Totals: 57 tests run, 56 pass (13/14 new + 44/44 regression). One real issue found: WS rejects invalid tokens with HTTP 403 instead of the spec-required WebSocket close code 4401.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "WS /api/ws/messages",
+        "issue": "On invalid/missing token the server calls `await websocket.close(code=4401)` WITHOUT first calling `await websocket.accept()`. Starlette therefore responds with HTTP 403 to the upgrade request instead of accepting the WS and sending a 4401 close frame. Browser JS clients only see a generic 'connection failed' event without the 4401 code, making client-side distinction of auth-vs-network errors impossible. Fix: `await websocket.accept(); await websocket.close(code=4401); return` in server.py (~line 828, 832).",
+        "priority": "MEDIUM"
+      },
+      {
+        "endpoint": "/api/messages POST",
+        "issue": "Still no validation that recipient_id exists (carryover from iteration_1).",
+        "priority": "LOW"
+      }
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_enhancements.py",
+    "/app/backend/tests/test_supplylink_api.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/enhancements_results.xml",
+    "/app/test_reports/pytest/regression_results.xml"
+  ],
+  "action_items": [
+    "Fix WS auth rejection: call `await websocket.accept()` before `await websocket.close(code=4401)` in /api/ws/messages so clients receive the 4401 close code instead of HTTP 403 at upgrade. Minimal diff in backend/server.py ws_messages handler.",
+    "(Low) Validate recipient_id existence in POST /api/messages."
+  ],
+  "critical_code_review_comments": [
+    "WS handler in server.py closes before accept — see minor issue above. Common Starlette pitfall.",
+    "storage.py silently sets _storage_key once at startup; if the key call fails at boot and succeeds later, retries on each put/get will keep trying init_storage() — correct. However if EMERGENT_LLM_KEY rotates at runtime the cached key won't refresh; minor.",
+    "/api/files/{path:path} reveals existence of file by different errors (404 both for missing DB row and missing object) — good. However there is no auth on files; if ever used for private docs, this must be tightened (currently images-only so OK).",
+    "Ownership checks on payments now correctly applied at all 3 endpoints — confirmed via buyer-A vs buyer-B tests.",
+    "server.py is now 860 lines — exceeded previous 700-line threshold; recommend splitting into routers/{auth,products,orders,payments,deliveries,messages,uploads,ai,admin}.py."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_enhancements.py (new, 14 tests)"
+  ],
+  "success_rate": {
+    "backend": "98.2% (56/57: 13/14 new enhancements + 44/44 regression)",
+    "frontend": "not tested (backend-only request)"
+  },
+  "test_credentials": "Admin admin@supplylink.rw/Admin@123; Supplier akagera@supplylink.rw/Supplier@123; Buyer buyer@supplylink.rw/Buyer@123. Second buyer for ownership tests is created dynamically via /api/auth/register inside the test module.",
+  "seed_data_creation": "New TEST_ownership order is created by buyer A (buyer@supplylink.rw) in test_enhancements.py two_buyers_with_order fixture and is driven through retry->confirm(success). A uniquely-named second buyer (buyer2_<hex>@example.com) is registered each run. Uploaded 1x1 PNG is stored at supplylink/products/<uuid>.png in Emergent object storage.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run `pytest /app/backend/tests/ -v` to execute both suites (57 tests total). Regression suite (test_supplylink_api.py) is green (44/44). Enhancements suite (test_enhancements.py) has 13/14 green; the only failing test is TestWebSocket::test_ws_invalid_token_closes_4401 which requires the Starlette `accept()`-before-`close()` fix in /api/ws/messages. The WS happy-path test (valid token + broadcast to sender & recipient) already passes, so WS routing/ingress, JWT validation, and broadcast via ws_manager all work end-to-end. Object storage upload+roundtrip works (external Emergent storage reachable from this env). Payment ownership checks are correctly enforced (403 to non-owner, 200 to owner/admin).",
+  "rca of the issue": "WS 4401 test failure RCA: Starlette treats `WebSocket.close()` called before `WebSocket.accept()` as a rejection of the upgrade handshake itself — it sends an HTTP 403 Forbidden response to the client, NOT a WS close frame. Result: websockets client sees `InvalidStatus: server rejected WebSocket connection: HTTP 403` instead of `ConnectionClosed(code=4401)`. Reproduction: `curl -i -H 'Upgrade: websocket' -H 'Connection: Upgrade' -H 'Sec-WebSocket-Key: x' -H 'Sec-WebSocket-Version: 13' '<BASE>/api/ws/messages?token=bad'` returns HTTP/1.1 403. Mitigation: in server.py ws_messages handler, accept first then close: \n```\nasync def ws_messages(websocket, token = Query(...)):\n    await websocket.accept()\n    try:\n        payload = decode_token(token)\n        if payload.get('type') != 'access':\n            await websocket.close(code=4401); return\n        user_id = payload['sub']\n    except Exception:\n        await websocket.close(code=4401); return\n    # register with manager (note: manager.connect currently also calls accept — move the accept out of manager.connect or skip manager.connect's accept)\n```\nBecause `ConnectionManager.connect()` also calls `ws.accept()`, after the fix the handler should still call accept once — either drop the accept from ConnectionManager.connect and keep it in the handler, or conditionally skip. Recommended: remove accept() from ws_manager.ConnectionManager.connect and always accept in the route handler (single responsibility)."
+}
